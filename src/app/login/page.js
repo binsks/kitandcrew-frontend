@@ -23,8 +23,14 @@ export default function Login() {
     setLoading(true);
 
     try {
+      const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+
+      if (!apiUrl) {
+        throw new Error("Backend API URL is not configured.");
+      }
+
       const response = await fetch(
-        `${process.env.NEXT_PUBLIC_API_URL}/api/accounts/login/`,
+        `${apiUrl.replace(/\/+$/, "")}/api/accounts/login/`,
         {
           method: "POST",
           headers: {
@@ -34,10 +40,26 @@ export default function Login() {
         }
       );
 
-      const data = await response.json();
+      const responseText = await response.text();
+
+      let data;
+
+      try {
+        data = JSON.parse(responseText);
+      } catch {
+        throw new Error(
+          `Backend returned an invalid response (HTTP ${response.status}). Check your API URL and backend logs.`
+        );
+      }
 
       if (!response.ok) {
-        throw new Error(data.error || "Login failed");
+        throw new Error(
+          data.error || data.detail || "Invalid username or password."
+        );
+      }
+
+      if (!data.access || !data.refresh) {
+        throw new Error("Login response is missing authentication tokens.");
       }
 
       localStorage.setItem("access_token", data.access);
