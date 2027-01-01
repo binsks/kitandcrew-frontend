@@ -1,5 +1,6 @@
 import { Archivo, Caveat } from "next/font/google";
 import { CartProvider } from "./CartContext";
+import { Suspense } from "react";
 import SiteHeader from "./components/SiteHeader";
 import SiteFooter from "./components/SiteFooter";
 import "./globals.css";
@@ -25,11 +26,9 @@ export default function RootLayout({ children }) {
   return (
     <html lang="en" className={`${archivo.variable} ${caveat.variable}`}>
       <body>
-        <CartProvider>
+        <Suspense fallback={null}>
           <SiteHeader />
-          <div className="kc-content">{children}</div>
-          <SiteFooter />
-        </CartProvider>
+        </Suspense>
       </body>
     </html>
   );
