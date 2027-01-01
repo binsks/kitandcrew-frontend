@@ -1,5 +1,5 @@
 import { Archivo, Caveat } from "next/font/google";
-import { CartProvider } from "./CartContext";
+
 import { Suspense } from "react";
 import SiteHeader from "./components/SiteHeader";
 import {CartProvider} from "./CartContext";
