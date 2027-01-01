@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
+import { useParams, useRouter } from "next/navigation";
 
-export default function OrderDetails() {
+function OrderDetailsContent() {
   const { id } = useParams();
+  const router = useRouter();
 
   const [order, setOrder] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -14,21 +15,48 @@ export default function OrderDetails() {
   useEffect(() => {
     async function fetchOrder() {
       try {
-        const token = localStorage.getItem("access_token");
+        let accessToken = localStorage.getItem("access_token");
+        const refreshToken = localStorage.getItem("refresh_token");
 
-        if (!token) {
-          window.location.href = "/login";
+        if (!accessToken || !refreshToken) {
+          router.replace("/login");
           return;
         }
 
-        const response = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/orders/${id}/`,
-          {
-            headers: {
-              Authorization: `Bearer ${token}`,
-            },
+        async function getOrder(token) {
+          return fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/orders/${id}/`,
+            {
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            }
+          );
+        }
+
+        let response = await getOrder(accessToken);
+
+        if (response.status === 401) {
+          const refreshResponse = await fetch(
+            `${process.env.NEXT_PUBLIC_API_URL}/api/accounts/token/refresh/`,
+            {
+              method: "POST",
+              headers: {
+                "Content-Type": "application/json",
+              },
+              body: JSON.stringify({ refresh: refreshToken }),
+            }
+          );
+
+          if (!refreshResponse.ok) {
+            throw new Error("session_expired");
           }
-        );
+
+          const refreshData = await refreshResponse.json();
+          accessToken = refreshData.access;
+          localStorage.setItem("access_token", accessToken);
+          response = await getOrder(accessToken);
+        }
 
         if (!response.ok) {
           throw new Error("Unable to load order details.");
@@ -37,6 +65,12 @@ export default function OrderDetails() {
         const data = await response.json();
         setOrder(data);
       } catch (err) {
+        if (err.message === "session_expired") {
+          localStorage.removeItem("access_token");
+          localStorage.removeItem("refresh_token");
+          router.replace("/login");
+          return;
+        }
         setError(err.message);
       } finally {
         setLoading(false);
@@ -44,7 +78,7 @@ export default function OrderDetails() {
     }
 
     if (id) fetchOrder();
-  }, [id]);
+  }, [id, router]);
 
   if (loading) {
     return (
@@ -229,5 +263,21 @@ export default function OrderDetails() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function OrderDetails() {
+  return (
+    <Suspense
+      fallback={
+        <main className="kc-page">
+          <div className="kc-container">
+            <p className="kc-label kc-muted">Loading order details...</p>
+          </div>
+        </main>
+      }
+    >
+      <OrderDetailsContent />
+    </Suspense>
   );
 }

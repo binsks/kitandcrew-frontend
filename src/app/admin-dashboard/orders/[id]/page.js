@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import AdminNav from "../../../components/AdminNav";
 
-export default function AdminOrderDetails() {
+function AdminOrderDetailsContent() {
   const { id } = useParams();
 
   const [order, setOrder] = useState(null);
@@ -16,6 +16,10 @@ export default function AdminOrderDetails() {
     async function fetchOrder() {
       try {
         const token = localStorage.getItem("access_token");
+
+        if (!token) {
+          throw new Error("Please login as admin.");
+        }
 
         const response = await fetch(
           `${process.env.NEXT_PUBLIC_API_URL}/api/orders/admin-detail/${id}/`,
@@ -46,7 +50,9 @@ export default function AdminOrderDetails() {
     return (
       <main className="kc-page">
         <div className="kc-container">
-          <p className="kc-label kc-muted">Loading order details...</p>
+          <p className="kc-label kc-muted">
+            Loading order details...
+          </p>
         </div>
       </main>
     );
@@ -77,33 +83,52 @@ export default function AdminOrderDetails() {
       <div className="kc-container max-w-3xl">
         <AdminNav />
 
-        <Link href="/admin-dashboard/orders" className="kc-label kc-link">
+        <Link
+          href="/admin-dashboard/orders"
+          className="kc-label kc-link"
+        >
           ← Back to Orders
         </Link>
 
         <div className="mt-4 mb-8 flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="kc-label kc-muted mb-2">Admin / Order</p>
+            <p className="kc-label kc-muted mb-2">
+              Admin / Order
+            </p>
             <h1 className="kc-title">Order #{order.id}</h1>
           </div>
-          <span className="kc-tag kc-tag--info">{order.status}</span>
+
+          <span className="kc-tag kc-tag--info">
+            {order.status}
+          </span>
         </div>
 
         <div className="kc-panel space-y-6">
           <div>
-            <h2 className="kc-label kc-muted mb-4">Customer Information</h2>
+            <h2 className="kc-label kc-muted mb-4">
+              Customer Information
+            </h2>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="kc-label kc-muted">Name</p>
-                <p className="mt-1 font-medium">{order.full_name}</p>
+                <p className="mt-1 font-medium">
+                  {order.full_name}
+                </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">Email</p>
-                <p className="mt-1 font-medium">{order.email}</p>
+                <p className="mt-1 font-medium">
+                  {order.email}
+                </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">Phone</p>
-                <p className="mt-1 font-medium">{order.phone}</p>
+                <p className="mt-1 font-medium">
+                  {order.phone}
+                </p>
               </div>
             </div>
           </div>
@@ -111,19 +136,30 @@ export default function AdminOrderDetails() {
           <hr className="kc-divider" />
 
           <div>
-            <h2 className="kc-label kc-muted mb-4">Delivery Information</h2>
+            <h2 className="kc-label kc-muted mb-4">
+              Delivery Information
+            </h2>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div className="sm:col-span-2">
                 <p className="kc-label kc-muted">Address</p>
-                <p className="mt-1 font-medium">{order.address}</p>
+                <p className="mt-1 font-medium">
+                  {order.address}
+                </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">City</p>
-                <p className="mt-1 font-medium">{order.city}</p>
+                <p className="mt-1 font-medium">
+                  {order.city}
+                </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">Pincode</p>
-                <p className="mt-1 font-medium">{order.pincode}</p>
+                <p className="mt-1 font-medium">
+                  {order.pincode}
+                </p>
               </div>
             </div>
           </div>
@@ -131,7 +167,10 @@ export default function AdminOrderDetails() {
           <hr className="kc-divider" />
 
           <div>
-            <h2 className="kc-label kc-muted mb-4">Order Information</h2>
+            <h2 className="kc-label kc-muted mb-4">
+              Order Information
+            </h2>
+
             <div className="grid gap-4 sm:grid-cols-2">
               <div>
                 <p className="kc-label kc-muted">Total Amount</p>
@@ -139,10 +178,14 @@ export default function AdminOrderDetails() {
                   ₹{Number(order.total_price).toFixed(2)}
                 </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">Status</p>
-                <p className="mt-1 font-medium">{order.status}</p>
+                <p className="mt-1 font-medium">
+                  {order.status}
+                </p>
               </div>
+
               <div>
                 <p className="kc-label kc-muted">Order Date</p>
                 <p className="mt-1 font-medium">
@@ -154,5 +197,23 @@ export default function AdminOrderDetails() {
         </div>
       </div>
     </main>
+  );
+}
+
+export default function AdminOrderDetails() {
+  return (
+    <Suspense
+      fallback={
+        <main className="kc-page">
+          <div className="kc-container">
+            <p className="kc-label kc-muted">
+              Loading order details...
+            </p>
+          </div>
+        </main>
+      }
+    >
+      <AdminOrderDetailsContent />
+    </Suspense>
   );
 }

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, Suspense } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import AdminNav from "../../../../components/AdminNav";
 
-export default function EditProduct() {
+function EditProductContent() {
   const params = useParams();
   const router = useRouter();
   const id = params.id;
@@ -74,7 +74,7 @@ export default function EditProduct() {
       }
     }
 
-    fetchData();
+    if (id) fetchData();
   }, [id]);
 
   function handleChange(e) {
@@ -264,5 +264,13 @@ export default function EditProduct() {
         </form>
       </div>
     </main>
+  );
+}
+
+export default function EditProduct() {
+  return (
+    <Suspense fallback={<p className="kc-page kc-label kc-muted">Loading...</p>}>
+      <EditProductContent />
+    </Suspense>
   );
 }
